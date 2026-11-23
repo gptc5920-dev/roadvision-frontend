@@ -80,6 +80,7 @@ export const endpoints = {
   login: "/api/auth/login/",
   logout: "/api/auth/logout/",
   overview: "/api/overview/",
+  notifications: "/api/notifications/",
   reports: "/api/reports/",
   reportRecords: "/api/reports/records/",
   fleet: "/api/fleet/",

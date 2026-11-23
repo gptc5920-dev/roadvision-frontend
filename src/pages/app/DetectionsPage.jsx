@@ -129,9 +129,11 @@ export function DetectionsPage() {
                       </td>
                       <td>
                         <small>
-                          {track.estimatedAreaSqm !== null
-                            ? `${formatNumber(track.estimatedAreaSqm, { maximumFractionDigits: 2 })} m²`
-                            : track.measurementBasis}
+                          {track.fieldAreaSqm != null
+                            ? `${formatNumber(track.fieldAreaSqm, { maximumFractionDigits: 3 })} m² (field)`
+                            : track.estimatedAreaSqm != null
+                              ? `${formatNumber(track.estimatedAreaSqm, { maximumFractionDigits: 3 })} m² (${track.measurementBasis === "calibrated" ? "camera estimate" : "source unverified"})`
+                              : "Area unavailable"}
                         </small>
                       </td>
                       <td>
@@ -176,6 +178,27 @@ export function DetectionsPage() {
         {selected && (
           <form className="form modal-form" onSubmit={save}>
             <input type="hidden" name="track_id" value={selected.id} />
+            {selected.engineeringInsight && (
+              <section
+                aria-label="AI engineering insight"
+                className="engineering-insight"
+              >
+                <h3>AI engineering insight</h3>
+                <p>
+                  The largest detected region covered{" "}
+                  {selected.engineeringInsight.coveragePercent}% of the frame,
+                  measured using the{" "}
+                  {selected.engineeringInsight.coverageMethod}. Image coverage
+                  depends on camera position and perspective.
+                </p>
+                <p>{selected.engineeringInsight.severityMethod}</p>
+                <p>{selected.engineeringInsight.areaMethod}</p>
+                <p>
+                  {selected.engineeringInsight.depthMethod} Verify the defect
+                  and measurements on site before deciding repairs.
+                </p>
+              </section>
+            )}
             <div className="form-grid">
               <label>
                 Review status
@@ -212,6 +235,36 @@ export function DetectionsPage() {
                   min="0"
                   name="measured_depth_mm"
                   defaultValue={selected.measuredDepthMm ?? ""}
+                />
+              </label>
+              <label>
+                Field length (m)
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  name="field_length_m"
+                  defaultValue={selected.fieldLengthM ?? ""}
+                />
+              </label>
+              <label>
+                Field width (m)
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  name="field_width_m"
+                  defaultValue={selected.fieldWidthM ?? ""}
+                />
+              </label>
+              <label>
+                Field area (m²)
+                <input
+                  type="number"
+                  step="0.001"
+                  min="0"
+                  name="field_area_sqm"
+                  defaultValue={selected.fieldAreaSqm ?? ""}
                 />
               </label>
               <label>

@@ -8,6 +8,7 @@ import {
   Toast,
 } from "../../components/ui/Feedback";
 import { Modal } from "../../components/ui/Modal";
+import { LocationPicker } from "../../components/ui/LocationPicker";
 import { useAction, useApi } from "../../hooks/useApi";
 import { endpoints, submitAction } from "../../services/api";
 import { formatDate, titleCase } from "../../utils/format";
@@ -24,6 +25,7 @@ export function ReportsPage() {
   const [term, setTerm] = useState("");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState(null);
+  const [location, setLocation] = useState(null);
   const [attempted, setAttempted] = useState(false);
   const params = new URLSearchParams({ limit: "50", offset: String(offset) });
   if (term) params.set("q", term);
@@ -37,6 +39,7 @@ export function ReportsPage() {
 
   async function save(event) {
     event.preventDefault();
+    if (!location || action.pending) return;
     const body = new FormData(event.currentTarget);
     body.set("action", "update_report");
     body.set("report_id", selected.id);
@@ -129,6 +132,7 @@ export function ReportsPage() {
                           onClick={() => {
                             action.setNotice(null);
                             setAttempted(false);
+                            setLocation({ lat: report.lat, lng: report.lng });
                             setSelected(report);
                           }}
                         >
@@ -210,30 +214,11 @@ export function ReportsPage() {
                     required
                   />
                 </label>
-                <label>
-                  Latitude
-                  <input
-                    type="number"
-                    name="lat"
-                    min="-90"
-                    max="90"
-                    step="any"
-                    defaultValue={selected.lat}
-                    required
-                  />
-                </label>
-                <label>
-                  Longitude
-                  <input
-                    type="number"
-                    name="lng"
-                    min="-180"
-                    max="180"
-                    step="any"
-                    defaultValue={selected.lng}
-                    required
-                  />
-                </label>
+                <LocationPicker
+                  value={location}
+                  onChange={setLocation}
+                  disabled={action.pending}
+                />
                 <label>
                   Severity
                   <select name="severity" defaultValue={selected.severity}>

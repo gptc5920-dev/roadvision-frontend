@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useSession } from "../app/SessionContext";
 import { Brand } from "../components/brand/Brand";
 import { PageSearch } from "../components/ui/PageSearch";
+import { NotificationCenter } from "../components/ui/NotificationCenter";
 import { Icon } from "../components/icons/Icon";
 import { apiFetch, endpoints } from "../services/api";
 
@@ -175,6 +176,7 @@ export function AppLayout() {
             shortcutEnabled={!mobile || !mobileOpen}
           />
           <div className="app-header__meta">
+            <NotificationCenter />
             <button onClick={signOut}>Sign out</button>
           </div>
         </header>

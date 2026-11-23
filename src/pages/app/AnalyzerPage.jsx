@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Icon } from "../../components/icons/Icon";
 import {
@@ -16,6 +16,8 @@ import {
 import { Modal } from "../../components/ui/Modal";
 import { TrackPreview } from "../../components/ui/TrackPreview";
 import { CameraCapture } from "../../components/ui/CameraCapture";
+import { LiveCameraDetection } from "../../components/ui/LiveCameraDetection";
+import { LocationPicker } from "../../components/ui/LocationPicker";
 import { useAction, useApi } from "../../hooks/useApi";
 import { endpoints, submitAction } from "../../services/api";
 import { formatDate, formatDuration, formatPercent } from "../../utils/format";
@@ -23,6 +25,7 @@ import { formatDate, formatDuration, formatPercent } from "../../utils/format";
 const activeStatuses = new Set(["queued", "retrying", "running"]);
 
 export function AnalyzerPage() {
+  const videoRef = useRef(null);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const selectedId = params.get("analysis");
@@ -39,6 +42,9 @@ export function AnalyzerPage() {
   const action = useAction();
   const [uploading, setUploading] = useState(false);
   const [creatingReport, setCreatingReport] = useState(false);
+  const [liveCamera, setLiveCamera] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [reportLocation, setReportLocation] = useState(null);
   const [sourceType, setSourceType] = useState("upload");
   const [dashcamInput, setDashcamInput] = useState("file");
   const [capturedFile, setCapturedFile] = useState(null);
@@ -92,6 +98,7 @@ export function AnalyzerPage() {
   }
   async function createReport(event) {
     event.preventDefault();
+    if (!reportLocation || action.pending) return;
     const body = new FormData(event.currentTarget);
     body.set("action", "create_report");
     const result = await action.run(() => submitAction("analyzer", body));
@@ -147,6 +154,19 @@ export function AnalyzerPage() {
     Object.entries(extra).forEach(([key, value]) => body.set(key, value));
     const result = await action.run(() => submitAction("analyzer", body));
     if (result?.ok) await query.reload();
+  }
+  async function saveEngineeringReview(event) {
+    event.preventDefault();
+    if (!reviewTarget || action.pending) return;
+    const body = new FormData(event.currentTarget);
+    body.set("action", "save_engineering_remarks");
+    body.set("analysis_id", reviewTarget.id);
+    if (reviewTarget.reportId) body.set("report_id", reviewTarget.reportId);
+    const result = await action.run(() => submitAction("analyzer", body));
+    if (result?.ok) {
+      setReviewTarget(null);
+      await query.reload();
+    }
   }
   async function removeAnalysis(analysis) {
     if (
@@ -204,9 +224,18 @@ export function AnalyzerPage() {
         <button
           className="button button--secondary"
           disabled={action.pending}
-          onClick={() => setCreatingReport(true)}
+          onClick={() => {
+            setReportLocation(null);
+            setCreatingReport(true);
+          }}
         >
           New report
+        </button>
+        <button
+          className="button button--secondary"
+          onClick={() => setLiveCamera(true)}
+        >
+          Live camera detection
         </button>
         <button
           className="button button--primary"
@@ -224,7 +253,9 @@ export function AnalyzerPage() {
         </button>
       </div>
       <Toast
-        notice={uploading || creatingReport ? null : action.notice}
+        notice={
+          uploading || creatingReport || reviewTarget ? null : action.notice
+        }
         onClose={() => action.setNotice(null)}
       />
       {query.error ? (
@@ -305,7 +336,12 @@ export function AnalyzerPage() {
                           alt="Latest live analysis frame"
                         />
                       ) : (
-                        <video controls playsInline src={source} />
+                        <video
+                          ref={videoRef}
+                          controls
+                          playsInline
+                          src={source}
+                        />
                       )
                     ) : (
                       <div className="video-stage__empty">
@@ -331,6 +367,28 @@ export function AnalyzerPage() {
                       value={selected.progress}
                       label={`${selected.framesProcessed} of ${selected.frameCount || "?"} frames`}
                     />
+                  )}
+                  {!isLiveImage && source && selected.timeline?.length > 0 && (
+                    <div className="analysis-timeline">
+                      <strong>Jump to detection</strong>
+                      <div className="analysis-timeline__items">
+                        {selected.timeline.map((marker, index) => (
+                          <button
+                            type="button"
+                            className="button button--secondary"
+                            key={`${marker.trackId}-${index}`}
+                            onClick={() => {
+                              if (videoRef.current)
+                                videoRef.current.currentTime = marker.timestamp;
+                            }}
+                            aria-label={`Jump to track ${marker.trackId} at ${formatDuration(marker.timestamp)}`}
+                          >
+                            P{marker.trackId} ·{" "}
+                            {formatDuration(marker.timestamp)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </Panel>
                 <section className="metric-grid">
@@ -358,6 +416,125 @@ export function AnalyzerPage() {
                     icon="video"
                   />
                 </section>
+                {selected.engineering && (
+                  <Panel
+                    title="Engineering screening report"
+                    actions={
+                      <button
+                        type="button"
+                        className="button button--secondary"
+                        onClick={() => {
+                          action.setNotice(null);
+                          setReviewTarget(selected);
+                        }}
+                      >
+                        Review and edit
+                      </button>
+                    }
+                    copy={
+                      selected.engineering.isFinal
+                        ? "Review and verify findings before planning repairs."
+                        : "Preliminary results; analysis is not complete."
+                    }
+                  >
+                    {selected.engineering.reportContext ? (
+                      <div className="engineering-insight">
+                        <h3>Report context</h3>
+                        <p>
+                          Report #{selected.engineering.reportContext.id} ·{" "}
+                          {selected.engineering.reportContext.city} ·{" "}
+                          {selected.engineering.reportContext.latitude},{" "}
+                          {selected.engineering.reportContext.longitude}
+                        </p>
+                        <p>
+                          Reported severity:{" "}
+                          {selected.engineering.reportContext.reportedSeverity}{" "}
+                          · Report status:{" "}
+                          {selected.engineering.reportContext.status}
+                        </p>
+                        <p>
+                          Report notes:{" "}
+                          {selected.engineering.reportContext.notes ||
+                            "None supplied"}
+                        </p>
+                        <p>
+                          Reported severity is the original report
+                          classification; the reviewed defect totals below come
+                          from this video analysis.
+                        </p>
+                        <Link to="/app/reports">Edit road report details</Link>
+                      </div>
+                    ) : (
+                      <p>This analysis is not linked to a road report.</p>
+                    )}
+                    <dl className="key-values">
+                      <div>
+                        <dt>Confirmed potholes</dt>
+                        <dd>{selected.engineering.confirmed}</dd>
+                      </div>
+                      <div>
+                        <dt>Awaiting review</dt>
+                        <dd>{selected.engineering.unresolved}</dd>
+                      </div>
+                      <div>
+                        <dt>Rejected candidates</dt>
+                        <dd>{selected.engineering.rejected}</dd>
+                      </div>
+                      <div>
+                        <dt>Confirmed critical</dt>
+                        <dd>{selected.engineering.criticalConfirmed}</dd>
+                      </div>
+                      <div>
+                        <dt>Confirmed area</dt>
+                        <dd>
+                          {selected.engineering.confirmedAreaSqm == null
+                            ? "Unavailable"
+                            : `${selected.engineering.confirmedAreaSqm.toFixed(3)} m²`}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Confirmed without usable area</dt>
+                        <dd>{selected.engineering.confirmedWithoutArea}</dd>
+                      </div>
+                      <div>
+                        <dt>Field-measured area</dt>
+                        <dd>
+                          {selected.engineering.fieldAreaSqm == null
+                            ? "Unavailable"
+                            : `${selected.engineering.fieldAreaSqm.toFixed(3)} m²`}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Camera-calibrated area</dt>
+                        <dd>
+                          {selected.engineering.cameraAreaSqm == null
+                            ? "Unavailable"
+                            : `${selected.engineering.cameraAreaSqm.toFixed(3)} m²`}
+                        </dd>
+                      </div>
+                    </dl>
+                    <h3>Engineering review priorities</h3>
+                    <ul>
+                      {(selected.engineering.priorities || []).map(
+                        (priority) => (
+                          <li key={priority}>{priority}</li>
+                        ),
+                      )}
+                    </ul>
+                    <h3>Engineer remarks</h3>
+                    <p style={{ whiteSpace: "pre-wrap" }}>
+                      {selected.engineeringRemarks ||
+                        "No engineering remarks recorded."}
+                    </p>
+                    <p>
+                      Area uses field-entered area where available, otherwise a
+                      camera-calibrated estimate. Field-entered depth does not
+                      establish area provenance. Severity is a visual screening
+                      classification; verify dimensions and repair quantities in
+                      the field.
+                    </p>
+                  </Panel>
+                )}
                 <Panel
                   title="Detected tracks"
                   copy={`${selected.tracks.length} unique objects · ${severity.critical || 0} critical`}
@@ -507,6 +684,54 @@ export function AnalyzerPage() {
         </div>
       )}
       <Modal
+        open={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        title="Review engineering report"
+        copy="Record your assessment and field observations for this analysis. Review individual detections to change their status or measurements."
+        pending={action.pending}
+        notice={action.notice}
+        fields={action.fields}
+      >
+        {reviewTarget && (
+          <form className="form modal-form" onSubmit={saveEngineeringReview}>
+            <label>
+              Engineer remarks
+              <textarea
+                name="engineering_remarks"
+                rows="6"
+                maxLength="4000"
+                defaultValue={reviewTarget.engineeringRemarks || ""}
+              />
+            </label>
+            <footer>
+              <button
+                type="button"
+                className="button button--secondary"
+                disabled={action.pending}
+                onClick={() => setReviewTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                className="button button--primary"
+                disabled={action.pending}
+              >
+                Save review
+              </button>
+            </footer>
+          </form>
+        )}
+      </Modal>
+      <Modal
+        open={liveCamera}
+        onClose={() => setLiveCamera(false)}
+        title="Live camera detection"
+        copy="Use a browser-accessible USB dashcam, laptop camera, or phone camera."
+        wide
+      >
+        {liveCamera && <LiveCameraDetection />}
+      </Modal>
+      <Modal
         open={creatingReport}
         onClose={() => setCreatingReport(false)}
         title="New road report"
@@ -514,6 +739,7 @@ export function AnalyzerPage() {
         pending={action.pending}
         notice={action.notice}
         fields={action.fields}
+        wide
       >
         <form className="form modal-form" onSubmit={createReport}>
           <div className="form-grid">
@@ -525,28 +751,11 @@ export function AnalyzerPage() {
               Source device ID
               <input name="device_id" maxLength="80" required />
             </label>
-            <label>
-              Latitude
-              <input
-                type="number"
-                name="lat"
-                min="-90"
-                max="90"
-                step="any"
-                required
-              />
-            </label>
-            <label>
-              Longitude
-              <input
-                type="number"
-                name="lng"
-                min="-180"
-                max="180"
-                step="any"
-                required
-              />
-            </label>
+            <LocationPicker
+              value={reportLocation}
+              onChange={setReportLocation}
+              disabled={action.pending}
+            />
             <label>
               Reported severity
               <select name="severity" defaultValue="low">
@@ -572,7 +781,7 @@ export function AnalyzerPage() {
             </button>
             <button
               className="button button--primary"
-              disabled={action.pending}
+              disabled={action.pending || !reportLocation}
             >
               {action.pending ? "Creating…" : "Create report"}
             </button>

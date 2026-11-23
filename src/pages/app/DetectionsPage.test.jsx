@@ -18,6 +18,14 @@ vi.mock("../../hooks/useApi", () => ({
           reviewStatus: "unresolved",
           averageConfidence: 80,
           estimatedAreaSqm: null,
+          engineeringInsight: {
+            coveragePercent: 4.2,
+            coverageMethod: "detection bounding box",
+            severityMethod: "Severity is based on image coverage.",
+            areaMethod:
+              "No reliable physical area is available from this detection.",
+            depthMethod: "Depth is not determined from video.",
+          },
         },
       ],
     },
@@ -35,6 +43,10 @@ describe("defect detail links", () => {
     expect(
       await screen.findByRole("dialog", { name: "Review A12-P3" }),
     ).toBeTruthy();
+    expect(screen.getByText(/4.2% of the frame/)).toBeTruthy();
+    expect(screen.getByText(/Depth is not determined from video/)).toBeTruthy();
+    expect(screen.getByLabelText("Field length (m)")).toBeTruthy();
+    expect(screen.getByLabelText("Field area (m²)")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

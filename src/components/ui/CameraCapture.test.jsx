@@ -86,7 +86,9 @@ describe("camera capture", () => {
       audio: false,
       video: { facingMode: { ideal: "environment" } },
     });
-    expect(screen.getByLabelText("Live camera preview").srcObject).toBe(camera);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Live camera preview").srcObject).toBe(camera),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Start recording" }));
     fireEvent.click(screen.getByRole("button", { name: /Stop recording/ }));
     const file = change.mock.calls[0][0];

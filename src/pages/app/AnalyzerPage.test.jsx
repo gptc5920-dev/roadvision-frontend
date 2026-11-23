@@ -32,6 +32,13 @@ vi.mock("../../components/ui/CameraCapture", () => ({
     </button>
   ),
 }));
+vi.mock("../../components/ui/LocationMap", () => ({
+  LocationMap: ({ onChange }) => (
+    <button type="button" onClick={() => onChange({ lat: 14.4, lng: 121.2 })}>
+      Choose location on map
+    </button>
+  ),
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,6 +46,7 @@ beforeEach(() => {
     run: vi.fn((callback) => callback()),
     pending: false,
     notice: null,
+    setNotice: vi.fn(),
   });
 });
 afterEach(() => {
@@ -125,6 +133,77 @@ describe("analysis notifications", () => {
 });
 
 describe("report-specific analysis", () => {
+  it("shows engineering review totals and jumps to a detection", () => {
+    renderQueue();
+    const response = useApi.mock.results.at(-1).value;
+    cleanup();
+    response.data.selected.media = {
+      processed: "/survey.mp4",
+      csv: "/report.csv",
+    };
+    response.data.selected.timeline = [{ trackId: 4, timestamp: 12 }];
+    response.data.selected.engineering = {
+      isFinal: true,
+      confirmed: 2,
+      unresolved: 1,
+      rejected: 0,
+      criticalConfirmed: 1,
+      confirmedWithArea: 1,
+      confirmedWithoutArea: 1,
+      confirmedAreaSqm: 1.25,
+      reportContext: {
+        id: 7,
+        city: "Manila",
+        latitude: 14.5,
+        longitude: 120.9,
+        reportedSeverity: "high",
+        status: "open",
+        notes: "Near junction",
+      },
+    };
+    render(
+      <MemoryRouter initialEntries={["/app/analyzer?analysis=1"]}>
+        <AnalyzerPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Engineering screening report")).toBeTruthy();
+    expect(screen.getByText("1.250 m²")).toBeTruthy();
+    expect(screen.getByText(/Report notes: Near junction/)).toBeTruthy();
+    expect(screen.getByText(/Reported severity: high/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Jump to track 4/ }));
+    expect(document.querySelector("video").currentTime).toBe(12);
+  });
+  it("edits and saves engineering remarks for the selected analysis", async () => {
+    renderQueue();
+    const response = useApi.mock.results.at(-1).value;
+    cleanup();
+    response.data.selected.engineering = {
+      isFinal: true,
+      priorities: [],
+      confirmed: 0,
+      unresolved: 0,
+      rejected: 0,
+      criticalConfirmed: 0,
+      confirmedWithoutArea: 0,
+    };
+    response.data.selected.engineeringRemarks = "Existing assessment";
+    submitAction.mockResolvedValue({ ok: true });
+    render(
+      <MemoryRouter initialEntries={["/app/analyzer?analysis=1"]}>
+        <AnalyzerPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Review and edit" }));
+    fireEvent.change(screen.getByLabelText("Engineer remarks"), {
+      target: { value: "Verify on site" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const [, body] = submitAction.mock.calls[0];
+    expect(body.get("action")).toBe("save_engineering_remarks");
+    expect(body.get("analysis_id")).toBe("1");
+    expect(body.get("engineering_remarks")).toBe("Verify on site");
+  });
   it("keeps another report's stale results hidden while switching reports", () => {
     renderQueue();
     fireEvent.change(screen.getByLabelText("Report"), {
@@ -198,10 +277,19 @@ describe("report-specific analysis", () => {
     for (const [name, value] of [
       ["City", "Laguna"],
       ["Source device ID", "PHONE-01"],
-      ["Latitude", "14.4"],
-      ["Longitude", "121.2"],
     ])
       fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    expect(screen.getByRole("button", { name: "Create report" }).disabled).toBe(
+      true,
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Choose location on map" }),
+      ).toBeTruthy(),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Choose location on map" }),
+    );
     submitAction.mockResolvedValue({
       ok: true,
       redirect: "/app/analyzer?report=55",
@@ -218,6 +306,8 @@ describe("report-specific analysis", () => {
     expect(body.get("action")).toBe("create_report");
     expect(body.get("city")).toBe("Laguna");
     expect(body.get("device_id")).toBe("PHONE-01");
+    expect(body.get("lat")).toBe("14.4");
+    expect(body.get("lng")).toBe("121.2");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

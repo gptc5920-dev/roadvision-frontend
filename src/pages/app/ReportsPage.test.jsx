@@ -20,6 +20,13 @@ vi.mock("../../services/api", async (original) => ({
   ...(await original()),
   submitAction: vi.fn(),
 }));
+vi.mock("../../components/ui/LocationMap", () => ({
+  LocationMap: ({ onChange }) => (
+    <button type="button" onClick={() => onChange({ lat: 14.4, lng: 121.2 })}>
+      Choose location on map
+    </button>
+  ),
+}));
 
 const report = {
   id: 7,
@@ -86,6 +93,8 @@ describe("report editing", () => {
     expect(body.get("report_id")).toBe("7");
     expect(body.get("city")).toBe("Laguna");
     expect(body.get("status")).toBe("resolved");
+    expect(body.get("lat")).toBe("14.6");
+    expect(body.get("lng")).toBe("121");
     expect(body.get("detected_at")).toBe("2026-11-17T04:34:56.000Z");
     expect(reload).toHaveBeenCalledOnce();
     expect(screen.getByText("Report #7 saved.").closest(".toast")).toBeTruthy();
@@ -128,6 +137,22 @@ describe("report editing", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(submitAction).not.toHaveBeenCalled();
+  });
+
+  it("saves the map selection as the report location", async () => {
+    submitAction.mockResolvedValue({ ok: true });
+    openPage();
+    fireEvent.click(screen.getByRole("button", { name: "Edit report #7" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Choose location on map" }),
+    );
+    expect(screen.queryByLabelText("Latitude")).toBeNull();
+    expect(screen.queryByLabelText("Longitude")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save report" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const body = submitAction.mock.calls[0][1];
+    expect(body.get("lat")).toBe("14.4");
+    expect(body.get("lng")).toBe("121.2");
   });
 
   it("blocks duplicate saves while the backend is working", async () => {
