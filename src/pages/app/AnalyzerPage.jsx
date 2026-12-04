@@ -87,8 +87,9 @@ export function AnalyzerPage() {
   const configuredConfidence =
     query.data?.configuration.confidenceThreshold || 30;
 
-  function openUpload() {
+  function openUpload(source) {
     if (!report || query.loading || changingReport || changingAnalysis) return;
+    if (source) setSourceType(source);
     setCapturedFile(null);
     setUploading(true);
   }
@@ -239,7 +240,7 @@ export function AnalyzerPage() {
         </button>
         <button
           className="button button--primary"
-          onClick={openUpload}
+          onClick={() => openUpload()}
           disabled={
             !report ||
             action.pending ||
@@ -730,6 +731,38 @@ export function AnalyzerPage() {
         wide
       >
         {liveCamera && <LiveCameraDetection />}
+        <p>
+          To save footage for analysis, select a report and record or upload a
+          clip.
+        </p>
+        <div className="page-actions">
+          <button
+            type="button"
+            className="button button--secondary"
+            disabled={
+              !report || query.loading || changingReport || changingAnalysis
+            }
+            onClick={() => {
+              setLiveCamera(false);
+              openUpload("laptop");
+            }}
+          >
+            Record a camera clip
+          </button>
+          <button
+            type="button"
+            className="button button--secondary"
+            disabled={
+              !report || query.loading || changingReport || changingAnalysis
+            }
+            onClick={() => {
+              setLiveCamera(false);
+              openUpload("upload");
+            }}
+          >
+            Upload a saved clip
+          </button>
+        </div>
       </Modal>
       <Modal
         open={creatingReport}
@@ -864,20 +897,46 @@ export function AnalyzerPage() {
               />
             </div>
           ) : (
-            <label>
-              Stream URL
-              <input
-                name="stream_url"
-                maxLength="500"
-                pattern="(rtsp|http|https)://.+"
-                placeholder="rtsp://camera-host/feed"
-                required
-              />
-              <small>
-                Use a stream reachable from the analysis server. Private cameras
-                require the trusted-network setting.
-              </small>
-            </label>
+            <>
+              <label>
+                Stream URL
+                <input
+                  name="stream_url"
+                  maxLength="500"
+                  pattern="(rtsp|http|https)://.+"
+                  placeholder="rtsp://camera-host/feed"
+                  required
+                />
+                <small>
+                  Use a stream reachable from the analysis server. Private
+                  cameras require the trusted-network setting.
+                </small>
+              </label>
+              <div className="page-actions">
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  disabled={action.pending}
+                  onClick={() => {
+                    setCapturedFile(null);
+                    setSourceType("laptop");
+                  }}
+                >
+                  Record a camera clip
+                </button>
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  disabled={action.pending}
+                  onClick={() => {
+                    setCapturedFile(null);
+                    setSourceType("upload");
+                  }}
+                >
+                  Upload a saved clip
+                </button>
+              </div>
+            </>
           )}
           <div className="form-grid">
             <label>

@@ -271,6 +271,48 @@ describe("report-specific analysis", () => {
     ).toBeTruthy();
   });
 
+  it("offers recording and saved clip upload from live detection", () => {
+    renderQueue();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Live camera detection" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Record a camera clip" }),
+    );
+    expect(screen.getByLabelText("Footage source").value).toBe("laptop");
+    expect(
+      screen.getByRole("button", { name: "Record test clip" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Live camera detection" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Upload a saved clip" }),
+    );
+    expect(screen.getByLabelText("Footage source").value).toBe("upload");
+    expect(screen.getByText("Select road survey footage")).toBeTruthy();
+  });
+
+  it("offers recording and clip upload when a stream is selected", () => {
+    renderQueue();
+    fireEvent.click(screen.getByRole("button", { name: "Upload and analyze" }));
+    fireEvent.change(screen.getByLabelText("Footage source"), {
+      target: { value: "live-stream" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Record a camera clip" }),
+    );
+    expect(screen.getByLabelText("Footage source").value).toBe("laptop");
+    fireEvent.change(screen.getByLabelText("Footage source"), {
+      target: { value: "live-stream" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Upload a saved clip" }),
+    );
+    expect(screen.getByLabelText("Footage source").value).toBe("upload");
+  });
+
   it("creates a report and opens its analyzer context", async () => {
     renderQueue();
     fireEvent.click(screen.getByRole("button", { name: "New report" }));
