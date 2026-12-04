@@ -70,7 +70,10 @@ export function PersonnelPage() {
               icon="activity"
             />
           </section>
-          <Panel title="Personnel access">
+          <Panel
+            title="Personnel access"
+            copy="Administrators manage accounts and roles. Engineers can view personnel. Viewers cannot access the console."
+          >
             <div className="table-wrap">
               <table>
                 <thead>
@@ -102,12 +105,22 @@ export function PersonnelPage() {
                       <td>
                         {session.user?.isAdmin ? (
                           <select
+                            aria-label={`Role for ${user.name}`}
                             value={user.role}
                             onChange={(event) =>
                               updateRole(user.id, event.target.value)
                             }
                             disabled={
-                              action.pending || user.id === session.user.id
+                              action.pending ||
+                              user.id === session.user.id ||
+                              user.isSuperuser
+                            }
+                            title={
+                              user.isSuperuser
+                                ? "Superuser access cannot be changed here"
+                                : user.id === session.user.id
+                                  ? "You cannot change your own role"
+                                  : undefined
                             }
                           >
                             {query.data.roles.map((role) => (

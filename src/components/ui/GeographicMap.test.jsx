@@ -42,8 +42,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("interactive geographic map", () => {
+  it("starts in Katipunan even when incidents exist elsewhere", () => {
+    const setView = vi.spyOn(L.Map.prototype, "setView");
+    const fitBounds = vi.spyOn(L.Map.prototype, "fitBounds");
+    render(
+      <GeographicMap
+        points={[
+          {
+            key: "report-7",
+            code: "#7",
+            lat: 14.6,
+            lng: 121,
+            city: "Manila",
+            severity: "high",
+          },
+        ]}
+        selectedKey={null}
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(setView).toHaveBeenCalledWith([8.5128, 123.2847], 12);
+    expect(fitBounds).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
   it("renders real Leaflet markers and supports keyboard selection and cleanup", () => {
     const select = vi.fn();
+    const panTo = vi.spyOn(L.Map.prototype, "panTo");
     const props = {
       points: [
         {
@@ -63,6 +87,7 @@ describe("interactive geographic map", () => {
     fireEvent.keyDown(marker, { key: "Enter" });
     expect(select).toHaveBeenCalledWith("report-7");
     view.rerender(<GeographicMap {...props} selectedKey="report-7" />);
+    expect(panTo).toHaveBeenCalledWith([14.6, 121]);
     expect(
       screen
         .getByLabelText("Road incident map")
@@ -74,5 +99,6 @@ describe("interactive geographic map", () => {
     expect(
       screen.getByRole("button", { name: "high #7 in Manila" }),
     ).toBeTruthy();
+    panTo.mockRestore();
   });
 });

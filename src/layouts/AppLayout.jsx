@@ -176,7 +176,7 @@ export function AppLayout() {
             shortcutEnabled={!mobile || !mobileOpen}
           />
           <div className="app-header__meta">
-            <NotificationCenter />
+            <NotificationCenter key={user?.id} userId={user?.id} />
             <button onClick={signOut}>Sign out</button>
           </div>
         </header>

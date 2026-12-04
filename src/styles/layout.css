@@ -67,6 +67,10 @@
   font-size: var(--text-small);
   font-weight: 600;
   text-decoration: none;
+  transition:
+    color 0.15s,
+    background 0.15s,
+    border-color 0.15s;
 }
 .app-nav__group a .icon {
   color: #85a79a;
@@ -82,7 +86,7 @@
   box-shadow: inset 3px 0 var(--orange);
 }
 .app-nav__group a.active .icon {
-  color: #fff;
+  color: #ffb58f;
 }
 .app-user {
   display: grid;
@@ -221,15 +225,57 @@
   background: transparent;
   border: 0;
 }
-.notification-center { position: relative; }
-.notification-center__toggle { display: flex; align-items: center; gap: 0.4rem; }
-.notification-center__toggle span { min-width: 1.4rem; justify-content: center; padding: 0.1rem 0.3rem; color: white; background: #a52c25; border-radius: 1rem; }
-.notification-center__panel { position: absolute; top: calc(100% + 1rem); right: 0; width: min(360px, calc(100vw - 2rem)); max-height: 70vh; overflow-y: auto; padding: 1rem; background: white; border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15); }
-.notification-center__panel h2 { margin: 0; font-size: 1rem; }
-.notification-center__panel p { color: var(--muted); line-height: 1.4; }
-.notification-center__panel ul { list-style: none; margin: 0; padding: 0; }
-.notification-center__panel li + li { border-top: 1px solid var(--line); }
-.notification-center__panel a { display: block; padding: 0.75rem 0; color: var(--forest-700); line-height: 1.4; }
+.notification-center {
+  position: relative;
+}
+.notification-center__toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.notification-center__toggle span {
+  min-width: 1.4rem;
+  justify-content: center;
+  padding: 0.1rem 0.3rem;
+  color: white;
+  background: #a52c25;
+  border-radius: 1rem;
+}
+.notification-center__panel {
+  position: absolute;
+  top: calc(100% + 1rem);
+  right: 0;
+  width: min(360px, calc(100vw - 2rem));
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 1rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+}
+.notification-center__panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.notification-center__panel p {
+  color: var(--muted);
+  line-height: 1.4;
+}
+.notification-center__panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notification-center__panel li + li {
+  border-top: 1px solid var(--line);
+}
+.notification-center__panel a {
+  display: block;
+  padding: 0.75rem 0;
+  color: var(--forest-700);
+  line-height: 1.4;
+}
 .app-content {
   min-width: 0;
   padding: 32px 32px 48px;

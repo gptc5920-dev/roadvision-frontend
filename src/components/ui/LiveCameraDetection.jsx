@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../services/api";
+import { Icon } from "../icons/Icon";
 
 const LIVE_FRAME_URL = "/_authenticated/admin/video-analyzer/live-frame/";
 
@@ -11,6 +12,7 @@ export function LiveCameraDetection() {
   const generation = useRef(0);
   const imageUrl = useRef("");
   const [running, setRunning] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [devices, setDevices] = useState([]);
   const [deviceId, setDeviceId] = useState("");
   const [result, setResult] = useState(null);
@@ -32,6 +34,7 @@ export function LiveCameraDetection() {
     setSnapshot("");
     setResult(null);
     setRunning(false);
+    setStarting(false);
   }
 
   useEffect(
@@ -58,6 +61,7 @@ export function LiveCameraDetection() {
       return;
     }
     const request = ++generation.current;
+    setStarting(true);
     try {
       const opened = await navigator.mediaDevices.getUserMedia({
         audio: false,
@@ -78,6 +82,7 @@ export function LiveCameraDetection() {
           setError("The camera disconnected.");
         };
       video.current.srcObject = opened;
+      setStarting(false);
       setRunning(true);
       navigator.mediaDevices
         .enumerateDevices?.()
@@ -89,6 +94,7 @@ export function LiveCameraDetection() {
 
       async function analyze() {
         if (request !== generation.current) return;
+        const frameStarted = performance.now();
         const current = video.current;
         if (!current?.videoWidth || !current?.videoHeight) {
           timer.current = setTimeout(analyze, 300);
@@ -139,7 +145,11 @@ export function LiveCameraDetection() {
           setResult(data);
           timer.current = setTimeout(
             analyze,
-            Math.max(300, data.recommended_interval_ms || 900),
+            Math.max(
+              100,
+              (data.recommended_interval_ms || 900) -
+                (performance.now() - frameStarted),
+            ),
           );
         } catch (failure) {
           if (request !== generation.current || failure.name === "AbortError")
@@ -169,85 +179,161 @@ export function LiveCameraDetection() {
 
   return (
     <div className="live-camera-detection">
-      <p>
-        Live frames are sent to the detector. This preview is not saved as a
-        survey or engineering report.
-      </p>
-      {error && <p role="alert">{error}</p>}
-      {devices.length > 0 && (
-        <label>
-          Camera device
-          <select
-            value={deviceId}
-            onChange={(event) => {
-              setDeviceId(event.target.value);
-              if (running) start(event.target.value);
-            }}
-          >
-            {devices.map((device, index) => (
-              <option key={device.deviceId} value={device.deviceId}>
-                {device.label || `Camera ${index + 1}`}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <div className="live-camera-detection__views">
+      <div className="live-camera-detection__topline">
         <div>
-          <strong>Live camera</strong>
-          <video
-            ref={video}
-            autoPlay
-            muted
-            playsInline
-            aria-label="Live camera preview"
-          />
+          <span className="live-camera-detection__eyebrow">ROAD MONITOR</span>
+          <strong>Dashcam view</strong>
+          <p>Connect a camera to monitor road conditions.</p>
+        </div>
+        <span
+          className={`live-camera-detection__status${running ? " is-live" : ""}`}
+          role="status"
+        >
+          {starting ? "Connecting" : running ? "Live" : "Camera off"}
+        </span>
+      </div>
+      {error && (
+        <p className="live-camera-detection__error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="live-camera-detection__controls">
+        {devices.length > 0 && (
+          <label className="live-camera-detection__device">
+            Camera device
+            <select
+              value={deviceId}
+              onChange={(event) => {
+                setDeviceId(event.target.value);
+                if (running) start(event.target.value);
+              }}
+            >
+              {devices.map((device, index) => (
+                <option key={device.deviceId} value={device.deviceId}>
+                  {device.label || `Camera ${index + 1}`}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <button
+          type="button"
+          className={`button ${running || starting ? "button--secondary" : "button--primary"}`}
+          onClick={() => (running || starting ? stop() : start())}
+        >
+          <Icon name={running || starting ? "close" : "camera"} size={17} />
+          {starting
+            ? "Cancel camera request"
+            : running
+              ? "Stop live detection"
+              : "Start live detection"}
+        </button>
+      </div>
+      <div className="live-camera-detection__views">
+        <div className="live-camera-detection__view">
+          <div className="live-camera-detection__view-header">
+            <strong>
+              <Icon name="video" size={17} /> Live camera
+            </strong>
+            <span className="live-camera-detection__view-label">
+              CAMERA FEED
+            </span>
+          </div>
+          <div className="live-camera-detection__video">
+            <video
+              ref={video}
+              autoPlay
+              muted
+              playsInline
+              aria-label="Live camera preview"
+            />
+            {!running && (
+              <span>
+                <Icon name="camera" size={28} />
+                {starting ? "Connecting to camera…" : "Camera preview is off"}
+              </span>
+            )}
+            {running && (
+              <span className="live-camera-detection__hud">LIVE CAMERA</span>
+            )}
+          </div>
         </div>
         {snapshot && (
-          <div>
-            <strong>
-              Last analyzed frame · {result.total_detections} detections
-            </strong>
+          <div className="live-camera-detection__view">
+            <div className="live-camera-detection__view-header">
+              <strong>
+                <Icon name="activity" size={17} /> Last analyzed frame
+              </strong>
+              <span className="live-camera-detection__count">
+                {result.total_detections} detected
+              </span>
+            </div>
             <div className="live-camera-detection__frame">
               <img src={snapshot} alt="Last analyzed camera frame" />
               <svg
                 viewBox="0 0 1 1"
                 preserveAspectRatio="none"
-                aria-label="Detection boxes"
+                aria-label="Detection overlays"
               >
                 {result.detections.map((item, index) => (
-                  <rect
-                    key={index}
-                    x={item.bbox.x1}
-                    y={item.bbox.y1}
-                    width={item.bbox.x2 - item.bbox.x1}
-                    height={item.bbox.y2 - item.bbox.y1}
-                    fill="none"
-                    stroke="#ff4136"
-                    strokeWidth="0.004"
-                  />
+                  <g key={index}>
+                    {item.segmentation_points?.length >= 3 && (
+                      <polygon
+                        points={item.segmentation_points
+                          .map((point) => point.join(","))
+                          .join(" ")}
+                        fill={
+                          item.mask_source === "estimated"
+                            ? "#ff851b"
+                            : "#d946ef"
+                        }
+                        fillOpacity="0.3"
+                        stroke={
+                          item.mask_source === "estimated"
+                            ? "#ff851b"
+                            : "#d946ef"
+                        }
+                        strokeWidth="0.003"
+                      />
+                    )}
+                    <rect
+                      x={item.bbox.x1}
+                      y={item.bbox.y1}
+                      width={item.bbox.x2 - item.bbox.x1}
+                      height={item.bbox.y2 - item.bbox.y1}
+                      fill="none"
+                      stroke="#ff4136"
+                      strokeWidth="0.004"
+                    />
+                  </g>
                 ))}
               </svg>
             </div>
-            <small>Results may lag behind the live camera.</small>
-            <ul>
+            <small className="live-camera-detection__hint">
+              Results are shown on the analyzed frame and may lag behind the
+              live camera.
+            </small>
+            {result.inference_ms != null && (
+              <small className="live-camera-detection__hint">
+                Detector processing: {result.inference_ms} ms per frame
+              </small>
+            )}
+            <ul className="live-camera-detection__results">
               {result.detections.map((item, index) => (
                 <li key={index}>
                   {item.label} · {(item.confidence * 100).toFixed(1)}%
                   confidence
+                  {item.mask_source === "estimated" && " · estimated outline"}
                 </li>
               ))}
             </ul>
           </div>
         )}
       </div>
-      <button
-        type="button"
-        className="button button--primary"
-        onClick={() => (running ? stop() : start())}
-      >
-        {running ? "Stop live detection" : "Start live detection"}
-      </button>
+      <p className="live-camera-detection__notice">
+        <Icon name="shield" size={17} /> Live frames are sent to the detector.
+        This preview is not saved as a survey or engineering report.
+      </p>
     </div>
   );
 }

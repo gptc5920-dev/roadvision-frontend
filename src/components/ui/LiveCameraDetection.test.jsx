@@ -13,6 +13,7 @@ import { LiveCameraDetection } from "./LiveCameraDetection";
 vi.mock("../../services/api", () => ({ apiFetch: vi.fn() }));
 afterEach(() => {
   cleanup();
+  vi.clearAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -27,12 +28,10 @@ it("analyzes camera frames and stops the camera on close", async () => {
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
     value: {
-      getUserMedia: vi
-        .fn()
-        .mockResolvedValue({
-          getTracks: () => [track],
-          getVideoTracks: () => [track],
-        }),
+      getUserMedia: vi.fn().mockResolvedValue({
+        getTracks: () => [track],
+        getVideoTracks: () => [track],
+      }),
       enumerateDevices: vi
         .fn()
         .mockResolvedValue([
@@ -60,6 +59,12 @@ it("analyzes camera frames and stops the camera on close", async () => {
         label: "pothole",
         confidence: 0.8,
         bbox: { x1: 0.1, y1: 0.2, x2: 0.5, y2: 0.6 },
+        segmentation_points: [
+          [0.1, 0.2],
+          [0.5, 0.2],
+          [0.3, 0.6],
+        ],
+        mask_source: "estimated",
       },
     ],
   });
@@ -70,11 +75,42 @@ it("analyzes camera frames and stops the camera on close", async () => {
   expect(apiFetch.mock.calls[0][0]).toContain("live-frame");
   expect(screen.getByLabelText("Camera device").value).toBe("usb");
   expect(
-    screen.getByLabelText("Detection boxes").querySelectorAll("rect"),
+    screen.getByLabelText("Detection overlays").querySelectorAll("rect"),
   ).toHaveLength(1);
+  expect(
+    screen.getByLabelText("Detection overlays").querySelectorAll("polygon"),
+  ).toHaveLength(1);
+  expect(screen.getByText(/estimated outline/)).toBeTruthy();
   view.unmount();
   await waitFor(() => expect(stop).toHaveBeenCalled());
   expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:frame");
+});
+
+it("cancels a pending camera request and releases the late stream", async () => {
+  let openCamera;
+  const stop = vi.fn();
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: {
+      getUserMedia: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            openCamera = resolve;
+          }),
+      ),
+    },
+  });
+  render(<LiveCameraDetection />);
+  fireEvent.click(screen.getByRole("button", { name: "Start live detection" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Cancel camera request" }),
+  );
+  openCamera({ getTracks: () => [{ stop }] });
+  await waitFor(() => expect(stop).toHaveBeenCalledTimes(1));
+  expect(
+    screen.getByRole("button", { name: "Start live detection" }),
+  ).toBeTruthy();
+  expect(apiFetch).not.toHaveBeenCalled();
 });
 
 it("releases a camera that opens after the view is closed", async () => {

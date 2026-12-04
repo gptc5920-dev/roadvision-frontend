@@ -357,10 +357,12 @@
   }
 }
 @media (max-width: 480px) {
-  .record-list article {
+  .record-list article,
+  .record-list__link {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .record-list article > div:last-child {
+  .record-list article > div:last-child,
+  .record-list__link > div:last-child {
     grid-column: 2;
     justify-items: start;
   }
@@ -422,7 +424,7 @@
     align-content: start;
     padding: 12px;
   }
-  .metric-card > span:not(.metric-card__icon) {
+  .metric-card > span:not(.metric-card__icon):not(.metric-card__action) {
     padding-right: 0;
   }
   .metric-card strong {

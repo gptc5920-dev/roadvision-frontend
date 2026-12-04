@@ -3,13 +3,37 @@ import { Link, useLocation } from "react-router-dom";
 import { useApi } from "../../hooks/useApi";
 import { endpoints } from "../../services/api";
 
-export function NotificationCenter() {
+export function NotificationCenter({ userId }) {
   const [open, setOpen] = useState(false);
+  const storageKey = `roadvision-seen-notifications:${userId ?? "session"}`;
+  const [seen, setSeen] = useState(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) || "{}");
+      return saved && typeof saved === "object" && !Array.isArray(saved)
+        ? saved
+        : {};
+    } catch {
+      return {};
+    }
+  });
   const location = useLocation();
   const { data, error, loading, reload } = useApi(endpoints.notifications, {
     interval: 30000,
   });
   const items = data?.notifications || [];
+  const unread = items.filter((item) => seen[item.id] !== item.message);
+  useEffect(() => {
+    if (!open || !data) return;
+    const viewed = Object.fromEntries(
+      items.map((item) => [item.id, item.message]),
+    );
+    setSeen(viewed);
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(viewed));
+    } catch {
+      // The badge still works for this mounted session if storage is unavailable.
+    }
+  }, [open, data, storageKey]);
   useEffect(() => {
     setOpen(false);
   }, [location.key]);
@@ -34,9 +58,9 @@ export function NotificationCenter() {
         }}
       >
         Notifications
-        {items.length > 0 && (
-          <span aria-label={`${items.length} current notifications`}>
-            {items.length}
+        {!open && unread.length > 0 && (
+          <span aria-label={`${unread.length} unread notifications`}>
+            {unread.length}
           </span>
         )}
       </button>

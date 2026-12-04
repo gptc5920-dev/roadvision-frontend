@@ -271,6 +271,27 @@ describe("report-specific analysis", () => {
     ).toBeTruthy();
   });
 
+  it("opens the upload dialog from an empty report", () => {
+    useApi.mockReturnValue({
+      loading: false,
+      data: {
+        report: { id: 7, city: "Manila", deviceId: "CAM-01" },
+        reports: [{ id: 7, city: "Manila", deviceId: "CAM-01" }],
+        analyses: [],
+        selected: null,
+        configuration: { ready: true },
+      },
+    });
+    render(
+      <MemoryRouter initialEntries={["/app/analyzer?report=7"]}>
+        <AnalyzerPage />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Upload footage" }));
+    expect(screen.getByLabelText("Footage source").value).toBe("upload");
+    expect(screen.getByText("Select road survey footage")).toBeTruthy();
+  });
+
   it("offers recording and saved clip upload from live detection", () => {
     renderQueue();
     fireEvent.click(
@@ -381,7 +402,9 @@ describe("analysis queue removal", () => {
       screen.getByRole("button", { name: "Remove Selected survey" }),
     );
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
-    expect(screen.getByTestId("current-search").textContent).toBe("?report=7");
+    await waitFor(() =>
+      expect(screen.getByTestId("current-search").textContent).toBe("?report=7"),
+    );
     expect(submitAction.mock.calls[0][1].get("analysis_id")).toBe("1");
   });
 

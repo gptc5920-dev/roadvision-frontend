@@ -201,7 +201,14 @@ export function AnalyzerPage() {
 
   return (
     <div className="page page--wide">
-      <div className="page-header__actions page-actions">
+      <header className="analyzer-heading">
+        <div>
+          <span className="analyzer-heading__eyebrow">ROAD SURVEY TOOLS</span>
+          <h1>Video analyzer</h1>
+          <p>Choose a report to review footage and detect road defects.</p>
+        </div>
+      </header>
+      <div className="page-header__actions page-actions analyzer-toolbar">
         <label className="analysis-report-picker">
           Report
           <select
@@ -230,12 +237,14 @@ export function AnalyzerPage() {
             setCreatingReport(true);
           }}
         >
+          <Icon name="report" size={17} />
           New report
         </button>
         <button
           className="button button--secondary"
           onClick={() => setLiveCamera(true)}
         >
+          <Icon name="camera" size={17} />
           Live camera detection
         </button>
         <button
@@ -582,31 +591,33 @@ export function AnalyzerPage() {
                 </Panel>
               </>
             ) : (
-              <EmptyState
-                icon="video"
-                title={
-                  report
-                    ? `No analysis for report #${report.id}`
-                    : "Select a report"
-                }
-                copy={
-                  report
-                    ? "Upload footage, enter a stream URL, or record a camera clip for this report."
-                    : reports.length
-                      ? "Choose a report above to view its analyses or start a new run."
-                      : "Create a road report to start analysis."
-                }
-                action={
-                  report && (
-                    <button
-                      className="button button--primary"
-                      onClick={openUpload}
-                    >
-                      Upload footage
-                    </button>
-                  )
-                }
-              />
+              <div className="analyzer-empty">
+                <EmptyState
+                  icon="video"
+                  title={
+                    report
+                      ? `No analysis for report #${report.id}`
+                      : "Select a report"
+                  }
+                  copy={
+                    report
+                      ? "Upload footage, enter a stream URL, or record a camera clip for this report."
+                      : reports.length
+                        ? "Choose a report above to view its analyses or start a new run."
+                        : "Create a road report to start analysis."
+                  }
+                  action={
+                    report && (
+                      <button
+                        className="button button--primary"
+                        onClick={() => openUpload()}
+                      >
+                        Upload footage
+                      </button>
+                    )
+                  }
+                />
+              </div>
             )}
           </section>
           <aside className="analyzer-queue">
@@ -614,8 +625,8 @@ export function AnalyzerPage() {
               title={unassigned ? "Unassigned runs" : "Analysis queue"}
               copy={
                 report
-                  ? `${queue.length} runs for report #${report.id}`
-                  : `${queue.length} runs without a linked report`
+                  ? `${queue.length} ${queue.length === 1 ? "run" : "runs"} for report #${report.id}`
+                  : `${queue.length} ${queue.length === 1 ? "run" : "runs"} without a linked report`
               }
             >
               <div className="queue-list">
@@ -651,6 +662,13 @@ export function AnalyzerPage() {
                     </button>
                   </div>
                 ))}
+                {!queue.length && (
+                  <p className="queue-list__empty">
+                    {report
+                      ? "Analysis runs for this report will appear here."
+                      : "No unassigned runs."}
+                  </p>
+                )}
               </div>
             </Panel>
             <Panel title="Active configuration">
@@ -747,6 +765,7 @@ export function AnalyzerPage() {
               openUpload("laptop");
             }}
           >
+            <Icon name="camera" size={17} />
             Record a camera clip
           </button>
           <button
@@ -760,6 +779,7 @@ export function AnalyzerPage() {
               openUpload("upload");
             }}
           >
+            <Icon name="upload" size={17} />
             Upload a saved clip
           </button>
         </div>

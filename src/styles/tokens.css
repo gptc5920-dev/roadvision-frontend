@@ -1,11 +1,11 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap");
 
 :root {
-  --text-small: 0.8125rem;
+  --text-small: 0.875rem;
   --ink: #182c27;
   --ink-soft: #42515f;
   --muted: #64756e;
-  --canvas: #f4f7f6;
+  --canvas: #f3f6f4;
   --surface: #fff;
   --surface-soft: #f7faf8;
   --line: #e0e8e3;
@@ -26,7 +26,7 @@
   --blue: #2f6897;
   --blue-soft: #eef5fb;
   --shadow-sm:
-    0 1px 2px rgba(18, 45, 39, 0.05), 0 6px 18px rgba(18, 45, 39, 0.04);
+    0 1px 2px rgba(18, 45, 39, 0.04), 0 8px 24px rgba(18, 45, 39, 0.045);
   --shadow-md: 0 18px 55px rgba(18, 45, 39, 0.12);
   --radius-sm: 8px;
   --radius: 16px;

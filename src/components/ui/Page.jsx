@@ -1,4 +1,5 @@
 import { Icon } from "../icons/Icon";
+import { Link } from "react-router-dom";
 import { titleCase } from "../../utils/format";
 
 export function PageHeader({ eyebrow, title, copy, actions }) {
@@ -34,9 +35,17 @@ export function Panel({ title, copy, actions, className = "", children }) {
     </section>
   );
 }
-export function MetricCard({ label, value, detail, tone = "green", icon }) {
-  return (
-    <article className={`metric-card metric-card--${tone}`}>
+export function MetricCard({
+  label,
+  value,
+  detail,
+  tone = "green",
+  icon,
+  to,
+  action,
+}) {
+  const content = (
+    <>
       {icon && (
         <span className="metric-card__icon">
           <Icon name={icon} />
@@ -45,7 +54,22 @@ export function MetricCard({ label, value, detail, tone = "green", icon }) {
       <span>{label}</span>
       <strong>{value}</strong>
       {detail && <small>{detail}</small>}
-    </article>
+      {to && (
+        <span className="metric-card__action">
+          {action || "View details"} <Icon name="arrow" size={15} />
+        </span>
+      )}
+    </>
+  );
+  return to ? (
+    <Link
+      className={`metric-card metric-card--${tone} metric-card--link`}
+      to={to}
+    >
+      {content}
+    </Link>
+  ) : (
+    <article className={`metric-card metric-card--${tone}`}>{content}</article>
   );
 }
 export function StatusBadge({ value, label }) {

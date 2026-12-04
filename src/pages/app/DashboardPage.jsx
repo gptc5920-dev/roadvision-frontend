@@ -27,6 +27,8 @@ export function DashboardPage() {
               detail={`${data.metrics.criticalReports} critical`}
               tone="orange"
               icon="alert"
+              to="/app/reports"
+              action="View all reports"
             />
             <MetricCard
               label="Confirmed defects"
@@ -34,6 +36,8 @@ export function DashboardPage() {
               detail={`${data.metrics.unresolvedDefects} awaiting review`}
               tone="green"
               icon="check"
+              to="/app/detections"
+              action="View defect inventory"
             />
             <MetricCard
               label="Fleet online"
@@ -41,6 +45,8 @@ export function DashboardPage() {
               detail={`${data.metrics.averageFleetFps} average FPS`}
               tone="blue"
               icon="camera"
+              to="/app/fleet"
+              action="View fleet cameras"
             />
             <MetricCard
               label="Reports recorded"
@@ -48,6 +54,8 @@ export function DashboardPage() {
               detail="All-time field inventory"
               tone="slate"
               icon="map"
+              to="/app/reports"
+              action="View all reports"
             />
           </section>
           <div className="dashboard-grid">
@@ -88,25 +96,26 @@ export function DashboardPage() {
               <div className="record-list">
                 {data.recentReports.length ? (
                   data.recentReports.map((report) => (
-                    <article key={report.id}>
+                    <Link
+                      key={report.id}
+                      className="record-list__link"
+                      to={`/app/analyzer?report=${report.id}`}
+                    >
                       <span
                         className={`record-dot record-dot--${report.severity}`}
                       />
                       <div>
                         <strong>{report.city}</strong>
                         <p>{report.notes || report.deviceId}</p>
-                        <Link
-                          className="text-link"
-                          to={`/app/analyzer?report=${report.id}`}
-                        >
-                          Open video analysis
-                        </Link>
+                        <span className="record-list__action">
+                          Open video analysis <Icon name="arrow" size={14} />
+                        </span>
                       </div>
                       <div>
                         <StatusBadge value={report.status} />
                         <small>{formatDate(report.detectedAt)}</small>
                       </div>
-                    </article>
+                    </Link>
                   ))
                 ) : (
                   <EmptyState

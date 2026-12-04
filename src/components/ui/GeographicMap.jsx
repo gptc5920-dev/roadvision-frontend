@@ -9,6 +9,7 @@ const colors = {
   moderate: "#a96618",
   low: "#246454",
 };
+const DEFAULT_CENTER = [8.5128, 123.2847]; // Katipunan, Zamboanga del Norte
 
 export function GeographicMap({ points, selectedKey, onSelect }) {
   const container = useRef(null);
@@ -20,7 +21,7 @@ export function GeographicMap({ points, selectedKey, onSelect }) {
   useEffect(() => {
     const instance = L.map(container.current, {
       scrollWheelZoom: false,
-    }).setView([14.5995, 120.9842], 11);
+    }).setView(DEFAULT_CENTER, 12);
     map.current = instance;
     markers.current = L.layerGroup().addTo(instance);
     const tiles = L.tileLayer(
@@ -44,14 +45,6 @@ export function GeographicMap({ points, selectedKey, onSelect }) {
       markers.current = null;
     };
   }, []);
-  const membership = points.map((point) => point.key).join(",");
-  useEffect(() => {
-    if (!map.current || !points.length) return;
-    map.current.fitBounds(
-      points.map((point) => [point.lat, point.lng]),
-      { padding: [40, 40], maxZoom: 16 },
-    );
-  }, [membership]);
   useEffect(() => {
     if (!markers.current) return;
     markers.current.clearLayers();
